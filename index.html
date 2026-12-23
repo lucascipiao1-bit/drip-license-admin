@@ -1,1 +1,264 @@
-index.html
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DRIP LICENSE ADMIN</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:#fff;font-family:Arial,sans-serif}
+header{padding:22px;background:#111;border-bottom:1px solid #a40000}
+.logo{font-size:24px;font-weight:bold;color:#ff2525}
+.logo span{color:white}
+.container{max-width:1100px;margin:35px auto;padding:20px}
+.card{background:#151515;border:1px solid #292929;border-radius:12px;padding:22px;margin-bottom:20px}
+h2{color:#ff2929}
+input,select{width:100%;padding:13px;margin:9px 0;background:#080808;color:white;border:1px solid #444;border-radius:7px}
+button{background:#c90000;color:white;border:0;padding:12px 18px;border-radius:7px;cursor:pointer;font-weight:bold;margin:5px}
+button:hover{background:#ff2525}
+.hidden{display:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:15px}
+.stat{background:#191919;padding:20px;border-radius:10px;border-left:3px solid #e00000}
+.stat strong{font-size:28px;display:block;margin-top:10px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:12px;border-bottom:1px solid #333;text-align:left}
+small{color:#aaa}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">DRIP <span>LICENSE ADMIN</span></div>
+</header>
+
+<div class="container">
+
+<div id="login" class="card">
+<h2>ACESSO ADMINISTRATIVO</h2>
+<p>Entre com sua conta autorizada.</p>
+<input id="email" type="email" placeholder="Seu e-mail">
+<input id="password" type="password" placeholder="Sua senha">
+<button onclick="entrar()">ENTRAR</button>
+<p id="loginMsg"></p>
+</div>
+
+<div id="painel" class="hidden">
+
+<div class="card">
+<h2>PAINEL DE CONTROLE</h2>
+<p>Gerenciamento de licenças DRIP OPTIMIZER.</p>
+<button onclick="sair()">SAIR</button>
+</div>
+
+<div class="stats">
+<div class="stat">TOTAL<strong id="total">0</strong></div>
+<div class="stat">ATIVAS<strong id="ativas">0</strong></div>
+<div class="stat">EXPIRADAS<strong id="expiradas">0</strong></div>
+<div class="stat">BLOQUEADAS<strong id="bloqueadas">0</strong></div>
+</div>
+
+<div class="card">
+<h2>GERAR LICENÇA</h2>
+<select id="plano">
+<option value="7">7 dias</option>
+<option value="30">30 dias</option>
+<option value="vitalicio">Vitalícia</option>
+</select>
+<select id="dispositivos">
+<option value="1">1 dispositivo</option>
+<option value="2">2 dispositivos</option>
+<option value="3">3 dispositivos</option>
+</select>
+<button onclick="gerar()">GERAR CHAVE</button>
+<p id="chaveGerada"></p>
+</div>
+
+<div class="card">
+<h2>LICENÇAS CADASTRADAS</h2>
+<button onclick="carregar()">ATUALIZAR LISTA</button>
+<div style="overflow-x:auto">
+<table>
+<thead>
+<tr>
+<th>Plano</th>
+<th>Status</th>
+<th>Validade</th>
+<th>Ação</th>
+</tr>
+</thead>
+<tbody id="lista"></tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://bgjarutnqnbuspxcpyob.supabase.co/rest/v1/";
+const SUPABASE_KEY = "sb_publishable_GRyH2Oj-7MbuZ1auL6xfJw_za2Lrtv6";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let licencas = [];
+
+async function entrar(){
+ const email=document.getElementById("email").value;
+ const password=document.getElementById("password").value;
+ const msg=document.getElementById("loginMsg");
+
+ msg.textContent="Verificando acesso...";
+
+ const {error}=await db.auth.signInWithPassword({email,password});
+
+ if(error){
+   msg.textContent="E-mail ou senha incorretos.";
+   return;
+ }
+
+ const {data:userData}=await db.auth.getUser();
+
+ const {data:admin,error:adminError}=await db
+ .from("admin_users")
+ .select("user_id")
+ .eq("user_id",userData.user.id)
+ .maybeSingle();
+
+ if(adminError || !admin){
+   await db.auth.signOut();
+   msg.textContent="Esta conta não tem autorização administrativa.";
+   return;
+ }
+
+ document.getElementById("login").classList.add("hidden");
+ document.getElementById("painel").classList.remove("hidden");
+ await carregar();
+}
+
+async function sair(){
+ await db.auth.signOut();
+ location.reload();
+}
+
+function chaveAleatoria(){
+ const bytes=crypto.getRandomValues(new Uint8Array(20));
+ return "DRIP-"+Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
+}
+
+async function hashChave(chave){
+ const dados=new TextEncoder().encode(chave);
+ const hash=await crypto.subtle.digest("SHA-256",dados);
+ return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join("");
+}
+
+async function gerar(){
+ const chave=chaveAleatoria();
+ const plano=document.getElementById("plano").value;
+ const dispositivos=Number(document.getElementById("dispositivos").value);
+
+ let validade=null;
+
+ if(plano!=="vitalicio"){
+   const data=new Date();
+   data.setDate(data.getDate()+Number(plano));
+   validade=data.toISOString();
+ }
+
+ const hash=await hashChave(chave);
+
+ const {error}=await db.from("licenses").insert({
+   key_hash:hash,
+   plan:plano==="vitalicio"?"vitalicio":plano+" dias",
+   status:"active",
+   max_devices:dispositivos,
+   expires_at:validade
+ });
+
+ if(error){
+   alert("Erro ao gerar licença: "+error.message);
+   return;
+ }
+
+ document.getElementById("chaveGerada").textContent=
+   "NOVA CHAVE: "+chave+" — Copie e guarde agora!";
+ await carregar();
+}
+
+async function carregar(){
+ const {data,error}=await db
+   .from("licenses")
+   .select("*")
+   .order("created_at",{ascending:false});
+
+ if(error){
+   alert("Erro ao carregar licenças: "+error.message);
+   return;
+ }
+
+ licencas=data||[];
+ atualizar();
+}
+
+function atualizar(){
+ const agora=new Date();
+
+ const ativas=licencas.filter(l=>l.status==="active"&&(!l.expires_at||new Date(l.expires_at)>agora));
+ const expiradas=licencas.filter(l=>l.status==="active"&&l.expires_at&&new Date(l.expires_at)<=agora);
+ const bloqueadas=licencas.filter(l=>l.status==="blocked");
+
+ document.getElementById("total").textContent=licencas.length;
+ document.getElementById("ativas").textContent=ativas.length;
+ document.getElementById("expiradas").textContent=expiradas.length;
+ document.getElementById("bloqueadas").textContent=bloqueadas.length;
+
+ document.getElementById("lista").innerHTML=licencas.map(l=>`
+ <tr>
+ <td>${l.plan}</td>
+ <td>${l.status}</td>
+ <td>${l.expires_at?new Date(l.expires_at).toLocaleDateString("pt-BR"):"Vitalícia"}</td>
+ <td>
+ <button onclick="bloquear('${l.id}','${l.status}')">
+ ${l.status==="blocked"?"Desbloquear":"Bloquear"}
+ </button>
+ </td>
+ </tr>
+ `).join("");
+}
+
+async function bloquear(id,status){
+ const novo=status==="blocked"?"active":"blocked";
+
+ const {error}=await db.from("licenses")
+ .update({status:novo})
+ .eq("id",id);
+
+ if(error){
+   alert("Não foi possível alterar: "+error.message);
+   return;
+ }
+
+ await carregar();
+}
+
+db.auth.getSession().then(async ({data})=>{
+ if(data.session){
+   const {data:userData}=await db.auth.getUser();
+   const {data:admin}=await db.from("admin_users")
+   .select("user_id")
+   .eq("user_id",userData.user.id)
+   .maybeSingle();
+
+   if(admin){
+     document.getElementById("login").classList.add("hidden");
+     document.getElementById("painel").classList.remove("hidden");
+     await carregar();
+   }
+ }
+});
+</script>
+</body>
+</html>
