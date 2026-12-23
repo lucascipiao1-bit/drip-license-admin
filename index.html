@@ -5,260 +5,332 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DRIP LICENSE ADMIN</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+:root {
+  --bg:#09090d; --panel:#121218; --panel2:#191920;
+  --red:#ff303b; --text:#f5f5f7; --muted:#92929e;
+  --border:#292932; --green:#35d58a; --yellow:#f4bd4c;
+}
 *{box-sizing:border-box}
-body{margin:0;background:#090909;color:#fff;font-family:Arial,sans-serif}
-header{padding:22px;background:#111;border-bottom:1px solid #a40000}
-.logo{font-size:24px;font-weight:bold;color:#ff2525}
-.logo span{color:white}
-.container{max-width:1100px;margin:35px auto;padding:20px}
-.card{background:#151515;border:1px solid #292929;border-radius:12px;padding:22px;margin-bottom:20px}
-h2{color:#ff2929}
-input,select{width:100%;padding:13px;margin:9px 0;background:#080808;color:white;border:1px solid #444;border-radius:7px}
-button{background:#c90000;color:white;border:0;padding:12px 18px;border-radius:7px;cursor:pointer;font-weight:bold;margin:5px}
-button:hover{background:#ff2525}
-.hidden{display:none}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:15px}
-.stat{background:#191919;padding:20px;border-radius:10px;border-left:3px solid #e00000}
-.stat strong{font-size:28px;display:block;margin-top:10px}
-table{width:100%;border-collapse:collapse}
-td,th{padding:12px;border-bottom:1px solid #333;text-align:left}
-small{color:#aaa}
+body{margin:0;background:var(--bg);color:var(--text);
+font-family:Arial,Helvetica,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:245px;background:#0d0d12;border-right:1px solid var(--border);
+padding:25px 16px;flex-shrink:0}
+.brand{font-size:22px;font-weight:900;letter-spacing:1px;margin:5px 8px 4px}
+.brand span{color:var(--red)}
+.tagline{color:var(--muted);font-size:10px;letter-spacing:2px;margin:0 8px 35px}
+.nav-title{font-size:10px;color:#70707b;margin:22px 10px 10px;letter-spacing:1.5px}
+.nav button{width:100%;padding:13px 12px;border:0;border-radius:9px;
+background:transparent;color:#aaa;text-align:left;margin:3px 0}
+.nav button.active,.nav button:hover{background:#281317;color:white}
+.nav button.active{border-left:3px solid var(--red)}
+.nav .ico{display:inline-block;width:27px}
+.sidebar-bottom{margin-top:45px;border-top:1px solid var(--border);
+padding:18px 9px;color:var(--muted);font-size:12px}
+.main{flex:1;min-width:0;padding:30px 35px}
+.topbar{display:flex;align-items:center;justify-content:space-between;
+gap:15px;margin-bottom:30px}
+.eyebrow{font-size:11px;color:var(--red);letter-spacing:2px;font-weight:bold}
+h1{font-size:27px;margin:7px 0}
+.subtitle{color:var(--muted);font-size:13px}
+.admin{font-size:12px;color:#ccc;background:var(--panel);
+padding:11px 14px;border:1px solid var(--border);border-radius:9px}
+.page{display:none}.page.active{display:block}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+.stat{background:var(--panel);border:1px solid var(--border);
+padding:19px;border-radius:13px}
+.stat-head{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.stat-icon{color:var(--red);font-size:19px}
+.stat strong{display:block;font-size:29px;margin:17px 0 5px}
+.stat small{color:var(--muted);font-size:11px}
+.section{margin-top:25px;background:var(--panel);border:1px solid var(--border);
+border-radius:13px;padding:20px}
+.section-head{display:flex;align-items:center;justify-content:space-between;
+gap:12px;margin-bottom:18px}
+.section h2{font-size:16px;margin:0}
+.primary{background:var(--red);color:white;border:0;border-radius:8px;
+padding:11px 16px;font-weight:bold}
+.primary:hover{background:#dc202c}
+.secondary{background:var(--panel2);color:white;border:1px solid var(--border);
+border-radius:8px;padding:10px 13px}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+input,select{background:#0c0c11;color:white;border:1px solid var(--border);
+border-radius:8px;padding:11px;outline:none}
+input:focus,select:focus{border-color:var(--red)}
+.search{flex:1;min-width:180px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:690px}
+th{text-align:left;color:var(--muted);font-size:10px;
+letter-spacing:1px;padding:13px 10px;border-bottom:1px solid var(--border)}
+td{padding:15px 10px;border-bottom:1px solid #22222a;font-size:12px}
+.key{font-family:monospace;color:#eee}
+.status{font-size:10px;padding:5px 8px;border-radius:20px;
+background:#173a2b;color:var(--green)}
+.status.blocked{background:#421a20;color:#ff727b}
+.status.expired{background:#3d321b;color:var(--yellow)}
+.actions{display:flex;gap:6px}
+.actions button{background:#202028;border:1px solid var(--border);
+color:white;border-radius:6px;padding:7px;font-size:11px}
+.actions button:hover{border-color:var(--red)}
+.empty{text-align:center;color:var(--muted);padding:35px}
+.modal-bg{display:none;position:fixed;inset:0;background:#000b;
+align-items:center;justify-content:center;padding:15px;z-index:5}
+.modal-bg.open{display:flex}
+.modal{background:#15151c;border:1px solid #373741;border-radius:14px;
+width:100%;max-width:440px;padding:23px}
+.modal h2{margin:0 0 7px}
+.modal p{color:var(--muted);font-size:12px;margin-bottom:20px}
+.field{margin:14px 0}
+.field label{display:block;font-size:12px;color:#bbb;margin-bottom:7px}
+.field input,.field select{width:100%}
+.form-actions{display:flex;gap:9px;margin-top:20px}
+.form-actions button{flex:1}
+.notice{border:1px solid #51343a;background:#241418;color:#e9a5aa;
+padding:12px;border-radius:9px;font-size:12px;line-height:1.5;margin-top:18px}
+.toast{position:fixed;bottom:22px;right:22px;background:#202027;
+border:1px solid var(--red);padding:13px 18px;border-radius:9px;
+display:none;z-index:10;font-size:13px}
+.toast.show{display:block}
+@media(max-width:850px){
+ .sidebar{width:190px}.main{padding:23px 18px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ .layout{display:block}.sidebar{width:100%;padding:15px}
+ .tagline{margin-bottom:12px}.nav-title,.sidebar-bottom{display:none}
+ .nav{display:flex;overflow-x:auto;gap:5px}
+ .nav button{white-space:nowrap;width:auto;padding:10px}
+ .main{padding:22px 14px}.topbar{align-items:flex-start}
+ .admin{display:none}.stats{gap:9px}.stat{padding:14px}
+ .stat strong{font-size:24px}
+}
 </style>
 </head>
 <body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">DRIP <span>LICENSE</span></div>
+  <div class="tagline">ADMIN CONTROL CENTER</div>
+  <div class="nav-title">MENU PRINCIPAL</div>
+  <nav class="nav">
+    <button class="active" data-page="dashboard"> <span class="ico">▦</span>Dashboard</button>
+    <button data-page="licenses"><span class="ico">⌑</span>Licenças</button>
+    <button data-page="devices"><span class="ico">▣</span>Dispositivos</button>
+    <button data-page="history"><span class="ico">◷</span>Histórico</button>
+  </nav>
+  <div class="sidebar-bottom">DRIP LICENSE ADMIN<br><br>Versão 1.0 — Demonstração</div>
+</aside>
 
-<header>
-<div class="logo">DRIP <span>LICENSE ADMIN</span></div>
+<main class="main">
+<header class="topbar">
+  <div>
+    <div class="eyebrow">DRIP CONTROL SYSTEM</div>
+    <h1 id="pageTitle">Dashboard</h1>
+    <div class="subtitle">Gerenciamento de licenças DRIP OPTIMIZER.</div>
+  </div>
+  <div class="admin">● &nbsp; ADMINISTRADOR</div>
 </header>
 
-<div class="container">
+<section class="page active" id="dashboard">
+  <div class="stats">
+    <div class="stat"><div class="stat-head">TOTAL DE LICENÇAS <span class="stat-icon">⌑</span></div><strong id="total">0</strong><small>Licenças cadastradas</small></div>
+    <div class="stat"><div class="stat-head">ATIVAS <span class="stat-icon">✓</span></div><strong id="active">0</strong><small>Disponíveis ou em uso</small></div>
+    <div class="stat"><div class="stat-head">EXPIRADAS <span class="stat-icon">◷</span></div><strong id="expired">0</strong><small>Prazo encerrado</small></div>
+    <div class="stat"><div class="stat-head">BLOQUEADAS <span class="stat-icon">⊘</span></div><strong id="blocked">0</strong><small>Acesso bloqueado</small></div>
+  </div>
+  <div class="section">
+    <div class="section-head"><h2>Licenças recentes</h2><button class="primary" onclick="openModal()">+ Gerar licença</button></div>
+    <div class="table-wrap"><table><thead><tr><th>CHAVE</th><th>PLANO</th><th>STATUS</th><th>VALIDADE</th></tr></thead><tbody id="recent"></tbody></table></div>
+  </div>
+  <div class="notice">Modo demonstração: os dados são armazenados somente neste navegador. Ainda não existe validação real de clientes.</div>
+</section>
 
-<div id="login" class="card">
-<h2>ACESSO ADMINISTRATIVO</h2>
-<p>Entre com sua conta autorizada.</p>
-<input id="email" type="email" placeholder="Seu e-mail">
-<input id="password" type="password" placeholder="Sua senha">
-<button onclick="entrar()">ENTRAR</button>
-<p id="loginMsg"></p>
+<section class="page" id="licenses">
+  <div class="section">
+    <div class="section-head"><h2>Todas as licenças</h2><button class="primary" onclick="openModal()">+ Gerar licença</button></div>
+    <div class="controls">
+      <input class="search" id="search" placeholder="Pesquisar chave ou plano..." oninput="render()">
+      <select id="filter" onchange="render()">
+        <option value="all">Todos os status</option>
+        <option value="active">Ativas</option>
+        <option value="blocked">Bloqueadas</option>
+        <option value="expired">Expiradas</option>
+      </select>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>CHAVE</th><th>PLANO</th><th>DISPOSITIVOS</th><th>VALIDADE</th><th>STATUS</th><th>AÇÕES</th></tr></thead><tbody id="licenseRows"></tbody></table></div>
+  </div>
+</section>
+
+<section class="page" id="devices">
+  <div class="section"><h2>Dispositivos cadastrados</h2>
+    <div class="empty">Nenhum dispositivo registrado.<br>Esta função depende da integração com o programa cliente.</div>
+  </div>
+</section>
+
+<section class="page" id="history">
+  <div class="section"><div class="section-head"><h2>Histórico de atividades</h2></div>
+    <div class="table-wrap"><table><thead><tr><th>DATA</th><th>ATIVIDADE</th></tr></thead><tbody id="historyRows"></tbody></table></div>
+  </div>
+</section>
+</main>
 </div>
 
-<div id="painel" class="hidden">
-
-<div class="card">
-<h2>PAINEL DE CONTROLE</h2>
-<p>Gerenciamento de licenças DRIP OPTIMIZER.</p>
-<button onclick="sair()">SAIR</button>
-</div>
-
-<div class="stats">
-<div class="stat">TOTAL<strong id="total">0</strong></div>
-<div class="stat">ATIVAS<strong id="ativas">0</strong></div>
-<div class="stat">EXPIRADAS<strong id="expiradas">0</strong></div>
-<div class="stat">BLOQUEADAS<strong id="bloqueadas">0</strong></div>
-</div>
-
-<div class="card">
-<h2>GERAR LICENÇA</h2>
-<select id="plano">
-<option value="7">7 dias</option>
-<option value="30">30 dias</option>
-<option value="vitalicio">Vitalícia</option>
-</select>
-<select id="dispositivos">
-<option value="1">1 dispositivo</option>
-<option value="2">2 dispositivos</option>
-<option value="3">3 dispositivos</option>
-</select>
-<button onclick="gerar()">GERAR CHAVE</button>
-<p id="chaveGerada"></p>
-</div>
-
-<div class="card">
-<h2>LICENÇAS CADASTRADAS</h2>
-<button onclick="carregar()">ATUALIZAR LISTA</button>
-<div style="overflow-x:auto">
-<table>
-<thead>
-<tr>
-<th>Plano</th>
-<th>Status</th>
-<th>Validade</th>
-<th>Ação</th>
-</tr>
-</thead>
-<tbody id="lista"></tbody>
-</table>
+<div class="modal-bg" id="modal">
+<div class="modal">
+  <h2>Gerar licença</h2>
+  <p>Configure uma nova chave de demonstração.</p>
+  <div class="field"><label>Plano</label>
+    <select id="plan">
+      <option value="7">7 dias</option>
+      <option value="30">30 dias</option>
+      <option value="lifetime">Vitalício</option>
+    </select>
+  </div>
+  <div class="field"><label>Limite de dispositivos</label>
+    <select id="devicesLimit">
+      <option value="1">1 dispositivo</option>
+      <option value="2">2 dispositivos</option>
+      <option value="3">3 dispositivos</option>
+    </select>
+  </div>
+  <div class="form-actions">
+    <button class="secondary" onclick="closeModal()">Cancelar</button>
+    <button class="primary" onclick="createLicense()">Criar licença</button>
+  </div>
 </div>
 </div>
-</div>
-</div>
+<div class="toast" id="toast"></div>
 
 <script>
-const SUPABASE_URL = "https://bgjarutnqnbuspxcpyob.supabase.co/rest/v1/";
-const SUPABASE_KEY = "sb_publishable_GRyH2Oj-7MbuZ1auL6xfJw_za2Lrtv6";
+const STORE="drip_license_demo_v1";
+const LOG="drip_license_history_v1";
+let licenses=JSON.parse(localStorage.getItem(STORE)||"[]");
+let history=JSON.parse(localStorage.getItem(LOG)||"[]");
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-
-let licencas = [];
-
-async function entrar(){
- const email=document.getElementById("email").value;
- const password=document.getElementById("password").value;
- const msg=document.getElementById("loginMsg");
-
- msg.textContent="Verificando acesso...";
-
- const {error}=await db.auth.signInWithPassword({email,password});
-
- if(error){
-   msg.textContent="E-mail ou senha incorretos.";
-   return;
+function save(){
+ localStorage.setItem(STORE,JSON.stringify(licenses));
+ localStorage.setItem(LOG,JSON.stringify(history));
+}
+function log(message){
+ history.unshift({date:new Date().toLocaleString("pt-BR"),message});
+ save();
+}
+function keygen(){
+ const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+ let s="DRIP";
+ for(let i=0;i<16;i++){
+  if(i%4===0)s+="-";
+  s+=chars[Math.floor(Math.random()*chars.length)];
  }
-
- const {data:userData}=await db.auth.getUser();
-
- const {data:admin,error:adminError}=await db
- .from("admin_users")
- .select("user_id")
- .eq("user_id",userData.user.id)
- .maybeSingle();
-
- if(adminError || !admin){
-   await db.auth.signOut();
-   msg.textContent="Esta conta não tem autorização administrativa.";
-   return;
- }
-
- document.getElementById("login").classList.add("hidden");
- document.getElementById("painel").classList.remove("hidden");
- await carregar();
+ return s;
 }
-
-async function sair(){
- await db.auth.signOut();
- location.reload();
+function status(item){
+ if(item.status==="blocked")return "blocked";
+ if(item.expires && Date.now()>item.expires)return "expired";
+ return "active";
 }
-
-function chaveAleatoria(){
- const bytes=crypto.getRandomValues(new Uint8Array(20));
- return "DRIP-"+Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
+function statusHTML(s){
+ const names={active:"ATIVA",blocked:"BLOQUEADA",expired:"EXPIRADA"};
+ return `<span class="status ${s}">${names[s]}</span>`;
 }
-
-async function hashChave(chave){
- const dados=new TextEncoder().encode(chave);
- const hash=await crypto.subtle.digest("SHA-256",dados);
- return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join("");
+function expiry(item){
+ return item.expires?new Date(item.expires).toLocaleDateString("pt-BR"):"Vitalício";
 }
+function render(){
+ const active=licenses.filter(x=>status(x)==="active").length;
+ const blocked=licenses.filter(x=>status(x)==="blocked").length;
+ const expired=licenses.filter(x=>status(x)==="expired").length;
+ document.getElementById("total").textContent=licenses.length;
+ document.getElementById("active").textContent=active;
+ document.getElementById("blocked").textContent=blocked;
+ document.getElementById("expired").textContent=expired;
 
-async function gerar(){
- const chave=chaveAleatoria();
- const plano=document.getElementById("plano").value;
- const dispositivos=Number(document.getElementById("dispositivos").value);
-
- let validade=null;
-
- if(plano!=="vitalicio"){
-   const data=new Date();
-   data.setDate(data.getDate()+Number(plano));
-   validade=data.toISOString();
- }
-
- const hash=await hashChave(chave);
-
- const {error}=await db.from("licenses").insert({
-   key_hash:hash,
-   plan:plano==="vitalicio"?"vitalicio":plano+" dias",
-   status:"active",
-   max_devices:dispositivos,
-   expires_at:validade
- });
-
- if(error){
-   alert("Erro ao gerar licença: "+error.message);
-   return;
- }
-
- document.getElementById("chaveGerada").textContent=
-   "NOVA CHAVE: "+chave+" — Copie e guarde agora!";
- await carregar();
-}
-
-async function carregar(){
- const {data,error}=await db
-   .from("licenses")
-   .select("*")
-   .order("created_at",{ascending:false});
-
- if(error){
-   alert("Erro ao carregar licenças: "+error.message);
-   return;
- }
-
- licencas=data||[];
- atualizar();
-}
-
-function atualizar(){
- const agora=new Date();
-
- const ativas=licencas.filter(l=>l.status==="active"&&(!l.expires_at||new Date(l.expires_at)>agora));
- const expiradas=licencas.filter(l=>l.status==="active"&&l.expires_at&&new Date(l.expires_at)<=agora);
- const bloqueadas=licencas.filter(l=>l.status==="blocked");
-
- document.getElementById("total").textContent=licencas.length;
- document.getElementById("ativas").textContent=ativas.length;
- document.getElementById("expiradas").textContent=expiradas.length;
- document.getElementById("bloqueadas").textContent=bloqueadas.length;
-
- document.getElementById("lista").innerHTML=licencas.map(l=>`
+ const q=(document.getElementById("search")?.value||"").toLowerCase();
+ const f=document.getElementById("filter")?.value||"all";
+ const filtered=licenses.filter(x=>
+  (x.key.toLowerCase().includes(q)||x.planLabel.toLowerCase().includes(q))&&
+  (f==="all"||status(x)===f)
+ );
+ document.getElementById("licenseRows").innerHTML=filtered.length?filtered.map(x=>`
  <tr>
- <td>${l.plan}</td>
- <td>${l.status}</td>
- <td>${l.expires_at?new Date(l.expires_at).toLocaleDateString("pt-BR"):"Vitalícia"}</td>
- <td>
- <button onclick="bloquear('${l.id}','${l.status}')">
- ${l.status==="blocked"?"Desbloquear":"Bloquear"}
- </button>
- </td>
- </tr>
- `).join("");
+ <td class="key">${x.key}</td><td>${x.planLabel}</td>
+ <td>${x.used||0} / ${x.limit}</td><td>${expiry(x)}</td>
+ <td>${statusHTML(status(x))}</td>
+ <td><div class="actions">
+ <button onclick="copyKey('${x.id}')">Copiar</button>
+ <button onclick="toggleBlock('${x.id}')">${x.status==="blocked"?"Liberar":"Bloquear"}</button>
+ <button onclick="removeLicense('${x.id}')">Excluir</button>
+ </div></td></tr>`).join(""):`<tr><td colspan="6" class="empty">Nenhuma licença encontrada.</td></tr>`;
+
+ const recent=licenses.slice(0,5);
+ document.getElementById("recent").innerHTML=recent.length?recent.map(x=>`
+ <tr><td class="key">${x.key}</td><td>${x.planLabel}</td>
+ <td>${statusHTML(status(x))}</td><td>${expiry(x)}</td></tr>`).join("")
+ :`<tr><td colspan="4" class="empty">Nenhuma licença criada ainda.</td></tr>`;
+
+ document.getElementById("historyRows").innerHTML=history.length?history.map(x=>
+ `<tr><td>${x.date}</td><td>${x.message}</td></tr>`).join("")
+ :`<tr><td colspan="2" class="empty">Nenhuma atividade registrada.</td></tr>`;
 }
-
-async function bloquear(id,status){
- const novo=status==="blocked"?"active":"blocked";
-
- const {error}=await db.from("licenses")
- .update({status:novo})
- .eq("id",id);
-
- if(error){
-   alert("Não foi possível alterar: "+error.message);
-   return;
- }
-
- await carregar();
+function openModal(){document.getElementById("modal").classList.add("open")}
+function closeModal(){document.getElementById("modal").classList.remove("open")}
+function createLicense(){
+ const plan=document.getElementById("plan").value;
+ const limit=Number(document.getElementById("devicesLimit").value);
+ const days=Number(plan);
+ const item={
+  id:crypto.randomUUID(),key:keygen(),
+  planLabel:plan==="lifetime"?"Vitalício":days+" dias",
+  limit,used:0,status:"active",
+  expires:plan==="lifetime"?null:Date.now()+days*86400000,
+  created:Date.now()
+ };
+ licenses.unshift(item);
+ log("Licença criada: "+item.key);
+ save();render();closeModal();notify("Licença criada com sucesso!");
 }
-
-db.auth.getSession().then(async ({data})=>{
- if(data.session){
-   const {data:userData}=await db.auth.getUser();
-   const {data:admin}=await db.from("admin_users")
-   .select("user_id")
-   .eq("user_id",userData.user.id)
-   .maybeSingle();
-
-   if(admin){
-     document.getElementById("login").classList.add("hidden");
-     document.getElementById("painel").classList.remove("hidden");
-     await carregar();
-   }
- }
+function copyKey(id){
+ const item=licenses.find(x=>x.id===id);
+ if(!item)return;
+ if(navigator.clipboard?.writeText){
+  navigator.clipboard.writeText(item.key).then(()=>notify("Chave copiada!"))
+  .catch(()=>notify("Não foi possível copiar."));
+ }else notify("Seu navegador não permite copiar automaticamente.");
+}
+function toggleBlock(id){
+ const item=licenses.find(x=>x.id===id);
+ if(!item)return;
+ item.status=item.status==="blocked"?"active":"blocked";
+ log((item.status==="blocked"?"Licença bloqueada: ":"Licença liberada: ")+item.key);
+ save();render();notify("Status atualizado.");
+}
+function removeLicense(id){
+ const item=licenses.find(x=>x.id===id);
+ if(!item||!confirm("Deseja excluir esta licença?"))return;
+ licenses=licenses.filter(x=>x.id!==id);
+ log("Licença excluída: "+item.key);
+ save();render();notify("Licença excluída.");
+}
+function notify(message){
+ const el=document.getElementById("toast");
+ el.textContent=message;el.classList.add("show");
+ setTimeout(()=>el.classList.remove("show"),2500);
+}
+document.querySelectorAll(".nav button").forEach(btn=>{
+ btn.addEventListener("click",()=>{
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById(btn.dataset.page).classList.add("active");
+  const titles={dashboard:"Dashboard",licenses:"Licenças",devices:"Dispositivos",history:"Histórico"};
+  document.getElementById("pageTitle").textContent=titles[btn.dataset.page];
+  render();
+ });
 });
+render();
 </script>
 </body>
 </html>
